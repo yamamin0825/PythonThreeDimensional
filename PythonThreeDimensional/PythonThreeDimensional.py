@@ -6,8 +6,9 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 draw = Draw()
 
-#draw.show_sankakutyu(3, 4, 5)
-
+#-------------------------------------------------------
+"""
+国分寺高校入試問題 ４角柱の切り取り問題
 
 def cut_func(points, ax):
     C = points["C"]
@@ -33,17 +34,13 @@ def cut_func(points, ax):
     ax.add_collection3d(poly)
 
 draw.show_shikakutyu(2, 2, 6, cut_func)
-
 """
+
+#-------------------------------------------------------
+"""
+#2026年度都立高校入試問題
+
 points = {
-    "A": (0, 0, 0),
-    "B": (6, 0, 0),
-    "C": (3, 3*math.sqrt(3), 0),
-    "D": (3, math.sqrt(3), 5)
-}
-
-
-points2 = {
     "A": (0, 0, 8),
     "B": (8, 0, 0),
     "C": (4, 4*math.sqrt(3), 0),
@@ -85,19 +82,20 @@ def cut_func(points, ax):
         ax.scatter(*pt, color="red")
         ax.text(*pt, " " + name)
 
+draw.draw_tetrahedron(points, cut_func)
+"""
 
-
-draw.draw_tetrahedron(points2, cut_func)
-
+#-------------------------------------------------------
+#正四面体
 
 points = {
     "A": (0, 0, 0),
-    "B": (2, 0, 0),
-    "C": (2, 2, 0),
-    "D": (0, 2, 0),
-    "E": (2, 2, 6)
+    "B": (8, 0, 0),
+    "C": (4, 4 * math.sqrt(3), 0),
+    "D": (4, 4 * math.sqrt(3) / 3, 8 * math.sqrt(6) / 3),
 }
 
-draw.draw_square_pyramid(points)
-"""
+draw.draw_tetrahedron(points)
+
+
 
