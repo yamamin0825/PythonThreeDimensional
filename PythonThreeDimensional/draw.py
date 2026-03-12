@@ -1,17 +1,21 @@
 # -*- coding: utf-8 -*-
 
+import math
 import numpy as np
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FormatStrFormatter
-from draw_anime import DrawAnime
+
+from anime_rotate import AnimeRotate
+from anime_rotate_body import AnimeRotateBody
 
 class Draw:
 
     def __init__(self):
-        self.anime = DrawAnime() 
+        self.animeRotate = AnimeRotate() 
+        self.animeRotateBody = AnimeRotateBody() 
 
     #-----------------------------------
     # 内分点（AP:PB = m:n）
@@ -21,23 +25,9 @@ class Draw:
         return tuple((n*p + m*q) / (m + n) for p, q in zip(P, Q))
 
     #-----------------------------------
-    # ３角すいの描画、pointsは４つの点の配列
-    # points = {
-    #   "A": (0, 0, 0),
-    #   "B": (6, 0, 0),
-    #   "C": (3, 3*math.sqrt(3), 0),
-    #   "D": (3, math.sqrt(3), 5)
-    # cut_funcは切り取りたい点を描画する関数
+    # 
     #-----------------------------------
-    def draw_tetrahedron(self, points, cut_func=None):
-
-        edges = [
-            ("A", "B"), ("B", "C"), ("C", "A"),
-            ("A", "D"), ("B", "D"), ("C", "D")
-        ]
-
-        fig = plt.figure()
-        ax = fig.add_subplot(111, projection="3d")
+    def _draw_ax(self, ax, points, edges):
 
         # 辺を描画
         for p, q in edges:
@@ -55,10 +45,21 @@ class Draw:
         ys = [p[1] for p in points.values()]
         zs = [p[2] for p in points.values()]
 
+        """
+        ax.set_xlim(-max(xs), max(xs))
+        ax.set_ylim(-max(ys), max(ys))
+        ax.set_zlim(-max(zs), max(zs))
+        
         ax.set_box_aspect([
-            max(xs) - min(xs),
-            max(ys) - min(ys),
-            max(zs) - min(zs)
+            (max(xs) - min(xs)) * 2,
+            (max(ys) - min(ys)) * 2,
+            (max(zs) - min(zs)) * 2
+        ])
+        """
+        ax.set_box_aspect([
+            (max(xs) - min(xs)),
+            (max(ys) - min(ys)),
+            (max(zs) - min(zs))
         ])
 
         ax.xaxis.set_major_formatter(FormatStrFormatter('%d'))
@@ -69,135 +70,99 @@ class Draw:
         ax.set_ylabel("y")
         ax.set_zlabel("z")
 
-        if cut_func is not None:
-            cut_func(points, ax)
-
-        self.anime.show_anime(fig, ax)
-        plt.show()
-
     #-----------------------------------
-    # ４角すいの描画
+    # 立体図形を描画する
     #-----------------------------------
-    def draw_square_pyramid(self, points, cut_func=None):
+    def draw_3d(self, points, edges, faces=None, faces_names=None):
 
-        edges = [
-            ("A","B"), ("B","C"), ("C","D"), ("D","A"),
-            ("A","E"), ("B","E"), ("C","E"), ("D","E")
-        ]
-
-        fig = plt.figure()
+        fig = plt.figure(figsize=(8,6))
+        plt.subplots_adjust(bottom=0.15)
         ax = fig.add_subplot(111, projection="3d")
 
-        # 辺を描画
-        for p, q in edges:
-            x = [points[p][0], points[q][0]]
-            y = [points[p][1], points[q][1]]
-            z = [points[p][2], points[q][2]]
-            ax.plot(x, y, z, color="black")
+        self._draw_ax(ax, points, edges)
 
-        # 点と名前
-        for name, (x, y, z) in points.items():
-            ax.scatter(x, y, z, color="red")
-            ax.text(x, y, z, " " + name)
+        if faces is not None:
+            poly = Poly3DCollection(
+                faces,
+                facecolor="orange",
+                edgecolor="black",
+                alpha=0.6
+            )
+            ax.add_collection3d(poly)
 
-        xs = [p[0] for p in points.values()]
-        ys = [p[1] for p in points.values()]
-        zs = [p[2] for p in points.values()]
+            if faces_names is not None:
+                for name, pt in faces_names.items():
+                    ax.scatter(*pt, color="red")
+                    ax.text(*pt, " " + name)
 
-        ax.set_box_aspect([
-            max(xs) - min(xs),
-            max(ys) - min(ys),
-            max(zs) - min(zs)
+        self.animeRotate.show_anime(fig, ax)
+        plt.show()
+
+    def roll(self, points, edge1, edge2, angle_deg):
+
+        P1 = np.array(points[edge1])
+        P2 = np.array(points[edge2])
+
+        # 回転軸
+        axis = P2 - P1
+        axis = axis / np.linalg.norm(axis)
+
+        ux, uy, uz = axis
+
+        angle = np.radians(angle_deg)
+
+        c = np.cos(angle)
+        s = np.sin(angle)
+
+        # Rodrigues回転行列
+        R = np.array([
+            [c + ux*ux*(1-c), ux*uy*(1-c) - uz*s, ux*uz*(1-c) + uy*s],
+            [uy*ux*(1-c) + uz*s, c + uy*uy*(1-c), uy*uz*(1-c) - ux*s],
+            [uz*ux*(1-c) - uy*s, uz*uy*(1-c) + ux*s, c + uz*uz*(1-c)]
         ])
 
-        ax.xaxis.set_major_formatter(FormatStrFormatter('%d'))
-        ax.yaxis.set_major_formatter(FormatStrFormatter('%d'))
-        ax.zaxis.set_major_formatter(FormatStrFormatter('%d'))
+        new_points = {}
 
-        ax.set_xlabel("x")
-        ax.set_ylabel("y")
-        ax.set_zlabel("z")
+        for name, P in points.items():
 
-        if cut_func is not None:
-            cut_func(points, ax)
+            P = np.array(P)
 
-        self.anime.show_anime(fig, ax)
-        plt.show()
-    
-    #-----------------------------------
-    # ３角柱の描画
-    #-----------------------------------
-    def show_sankakutyu(self, x_len, y_len, z_len, cut_func=None):
-    
+            # 軸を原点に移動
+            P_shift = P - P1
+
+            # 回転
+            P_rot = R @ P_shift
+
+            # 元の位置に戻す
+            P_final = P_rot + P1
+
+            new_points[name] = tuple(P_final)
+
+        # -----------------------
+        # 床(z=0)に合わせる
+        # -----------------------
+        min_z = min(p[2] for p in new_points.values())
+
+        corrected = {}
+        for name,(x,y,z) in new_points.items():
+            corrected[name] = (x, y, z - min_z)
+
+        return corrected
+
+    def show_rectangle_revolution(self, x_len, z_len):
+
         points = {
-            "A": (0, 0, 0),
-            "B": (x_len, 0, 0),
-            "C": (x_len, y_len, 0),
-            "D": (0, 0, z_len),
-            "E": (x_len, 0, z_len),
-            "F": (x_len, y_len, z_len),
+            "A":(0,0,0),
+            "B":(0,0,z_len),
+            "C":(x_len,0,z_len),
+            "D":(x_len,0,0)
         }
 
-        edges = [
-            ("A","B"), ("B","C"), ("C","A"),
-            ("D","E"), ("E","F"), ("F","D"),
-            ("A","D"), ("B","E"), ("C","F")
-        ]
-
         fig = plt.figure()
-        ax = fig.add_subplot(111, projection='3d')
+        ax = fig.add_subplot(111, projection="3d")
 
-        for p, q in edges:
-            x = [points[p][0], points[q][0]]
-            y = [points[p][1], points[q][1]]
-            z = [points[p][2], points[q][2]]
-            ax.plot(x, y, z, color='black')
-
-        for name, (x, y, z) in points.items():
-            ax.scatter(x, y, z, color='red')
-            ax.text(x, y, z, " " + name)
-
-        ax.set_box_aspect([x_len, y_len, z_len])
-
-        ax.xaxis.set_major_formatter(FormatStrFormatter('%d'))
-        ax.yaxis.set_major_formatter(FormatStrFormatter('%d'))
-        ax.zaxis.set_major_formatter(FormatStrFormatter('%d'))
-
-        ax.set_xlabel("x")
-        ax.set_ylabel("y")
-        ax.set_zlabel("z")
-
-        if cut_func is not None:
-            cut_func(points, ax)
-
-        self.anime.show_anime(fig, ax)
-        plt.show()
-
-    #-----------------------------------
-    # ４角柱の描画
-    #-----------------------------------
-    def show_shikakutyu(self, x_len, y_len, z_len, cut_func=None):
-
-        # 立方体の8つの頂点
-        points = {
-            "E": (0, 0, 0),
-            "F": (x_len, 0, 0),
-            "G": (x_len, y_len, 0),
-            "H": (0, y_len, 0),
-            "A": (0, 0, z_len),
-            "B": (x_len, 0, z_len),
-            "C": (x_len, y_len, z_len),
-            "D": (0, y_len, z_len)}
-
-        # 辺（どの点とどの点を結ぶか）
-        edges = [
-            ("A","B"), ("B","C"), ("C","D"), ("D","A"),
-            ("E","F"), ("F","G"), ("G","H"), ("H","E"),
-            ("A","E"), ("B","F"), ("C","G"), ("D","H")
-        ]
-
-        fig = plt.figure()
-        ax = fig.add_subplot(111, projection='3d')
+        # ---- 長方形を描く ----
+        edges = [("A","B"),("B","C"),("C","D"),("D","A")]
 
         # 辺を描く
         for p, q in edges:
@@ -216,17 +181,19 @@ class Draw:
         ax.yaxis.set_major_formatter(FormatStrFormatter('%d'))
         ax.zaxis.set_major_formatter(FormatStrFormatter('%d'))
 
-        ax.set_box_aspect([x_len,y_len,z_len])
+        ax.set_xlim(-x_len, x_len)
+        ax.set_ylim(-x_len, x_len)
+        ax.set_zlim(0, z_len)
+
+        ax.set_box_aspect([2*x_len, 2*x_len, z_len])
+
         ax.set_xlabel("x")
         ax.set_ylabel("y")
         ax.set_zlabel("z")
 
-        if cut_func is not None:
-            cut_func(points, ax)
-
-        self.anime.show_anime(fig, ax)
         plt.show()
 
+        
     
 
 

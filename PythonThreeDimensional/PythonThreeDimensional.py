@@ -3,43 +3,61 @@
 from draw import Draw
 import math
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+import numpy as np
+
 
 draw = Draw()
 
 #-------------------------------------------------------
+#国分寺高校入試問題 ４角柱の切り取り問題
 """
-国分寺高校入試問題 ４角柱の切り取り問題
+x_len = 2
+y_len = 2
+z_len = 3
 
-def cut_func(points, ax):
-    C = points["C"]
-    E = points["E"]
-    F = points["F"]
-    G = points["G"]
-    H = points["H"]
+# 8つの頂点
+points = {
+    "E": (0, 0, 0),
+    "F": (x_len, 0, 0),
+    "G": (x_len, y_len, 0),
+    "H": (0, y_len, 0),
+    "A": (0, 0, z_len),
+    "B": (x_len, 0, z_len),
+    "C": (x_len, y_len, z_len),
+    "D": (0, y_len, z_len)}
 
-    faces = [
-        [C, F, G],        # 側面
-        [C, H, G],        # 側面
-        [C, E, H],        # 側面
-        [C, E, F],        # 側面
-        [E, F, G, H]      # ★ 底面（四角形）
-    ]
+# 辺（どの点とどの点を結ぶか）
+edges = [
+    ("A","B"), ("B","C"), ("C","D"), ("D","A"),
+    ("E","F"), ("F","G"), ("G","H"), ("H","E"),
+    ("A","E"), ("B","F"), ("C","G"), ("D","H")
+]
 
-    poly = Poly3DCollection(
-        faces,
-        facecolor="orange",
-        edgecolor="black",
-        alpha=0.6
-    )
-    ax.add_collection3d(poly)
+draw.draw_3d(points, edges)
+"""
+"""
+# 断面
+C = points["C"]
+E = points["E"]
+F = points["F"]
+G = points["G"]
+H = points["H"]
 
-draw.show_shikakutyu(2, 2, 6, cut_func)
+faces = [
+    [C, F, G],
+    [C, H, G],
+    [C, E, H],
+    [C, E, F],
+    [E, F, G, H]
+]
+
+draw.draw_3d(points, edges, faces)
 """
 
 #-------------------------------------------------------
-"""
-#2026年度都立高校入試問題
 
+#2026年度都立高校入試問題
+"""
 points = {
     "A": (0, 0, 8),
     "B": (8, 0, 0),
@@ -47,55 +65,91 @@ points = {
     "D": (0, 0, 0)
 }
 
-def cut_func(points, ax):
-    A = points["A"]
-    B = points["B"]
-    C = points["C"]
-    D = points["D"]
+edges = [
+            ("A", "B"), ("B", "C"), ("C", "A"),
+            ("A", "D"), ("B", "D"), ("C", "D")
+        ]
 
-    M = Draw.internal_division(A, B, 1, 1)
-    N = Draw.internal_division(A, D, 1, 1)
-    P = Draw.internal_division(A, C, 1, 7)
+A = points["A"]
+B = points["B"]
+C = points["C"]
+D = points["D"]
 
-    # --- 四角すい M-CDNP ---
-    faces = [
-        [M, C, D],        # 側面
-        [M, D, N],        # 側面
-        [M, N, P],        # 側面
-        [M, P, C],        # 側面
-        [C, D, N, P]      # ★ 底面（四角形）
-    ]
+M = Draw.internal_division(A, B, 1, 1)
+N = Draw.internal_division(A, D, 1, 1)
+P = Draw.internal_division(A, C, 1, 7)
 
-    poly = Poly3DCollection(
-        faces,
-        facecolor="orange",
-        edgecolor="black",
-        alpha=0.6
-    )
-    ax.add_collection3d(poly)
+faces = [
+    [M, C, D], 
+    [M, D, N],
+    [M, N, P],
+    [M, P, C],
+    [C, D, N, P]  
+]
 
-    # --- 点と名前 ---
-    for name, pt in {
-        "A":A, "B":B, "C":C, "D":D,
-        "M":M, "N":N, "P":P
-    }.items():
-        ax.scatter(*pt, color="red")
-        ax.text(*pt, " " + name)
+face_names = {"M":M, "N":N, "P":P}
 
-draw.draw_tetrahedron(points, cut_func)
-"""
-
+draw.draw_3d(points, edges, faces, face_names)
+"""    
 #-------------------------------------------------------
-#正四面体
+"""
+points = {
+    "A": (0, 0, 0),
+    "B": (4, 0, 0),
+    "C": (4, 4 ,0),
+    "D": (0, 4, 0),
+    "O": (2, 2, 2*math.sqrt(2))
+}
+
+edges = [
+            ("A", "B"), ("B", "C"), ("C", "D"), ("D", "A"),
+            ("A", "O"), ("B", "O"), ("C", "O"), ("D", "O")
+        ]
+
 
 points = {
     "A": (0, 0, 0),
-    "B": (8, 0, 0),
-    "C": (4, 4 * math.sqrt(3), 0),
-    "D": (4, 4 * math.sqrt(3) / 3, 8 * math.sqrt(6) / 3),
+    "B": (4, 0, 0),
+    "C": (4, 4 ,0),
+    "D": (0, 4, 0),
 }
 
-draw.draw_tetrahedron(points)
+edges = [
+            ("A", "B"), ("B", "C"), ("C", "D"), ("D", "A")
+        ]
+
+draw.draw_3d(points, edges)
+"""
 
 
+#-------------------------------------------------------
+#回転体
+
+#draw.show_rectangle_revolution(3,6)
+
+points = {
+    "A": (0, 0, 0),
+    "B": (3, 0, 0),
+    "C": (0, 0 ,3),
+    "D": (0, 4 ,0),
+    "E": (3, 4, 0),
+    "F": (0, 4 ,3)
+}
+
+points2 = {
+    "A": (0, 0, 0),
+    "B": (0, 0 ,3),
+    "C": (-3, 0 ,0),
+    "D": (0, 4 ,0),
+    "E": (0, 4 ,3),
+    "F": (-3, 4 ,0)
+}
+
+edges = [
+            ("A", "B"), ("B", "E"), ("E", "D"), ("D", "A"),
+            ("A", "C"), ("B", "C"), ("D", "F"), ("E", "F"), ("C", "F")
+        ]
+#points2 = draw.roll(points, "A", "D", 90)
+
+draw.draw_3d(points, edges)
 

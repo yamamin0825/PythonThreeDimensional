@@ -21,8 +21,9 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="anime_rotate_body.py" />
     <Compile Include="draw.py" />
-    <Compile Include="draw_anime.py">
+    <Compile Include="anime_rotate.py">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="PythonThreeDimensional.py" />
